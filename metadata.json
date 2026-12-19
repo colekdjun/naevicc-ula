@@ -1,0 +1,6 @@
+{
+  "name": "naevicc",
+  "description": "Maximize Your True Potential with Navax, Arccard, Vec-Hold, and Co÷sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Averia Serif Libre", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-canvas: #fcf8f2;
+  --color-surface: #f4ebdd;
+  --color-surface-elevated: #ffffff;
+  --color-ink: #241f19;
+  --color-ink-muted: #5c5243;
+  --color-ink-subtle: #786d5c;
+  --color-border-hairline: #e6dac8;
+  --color-accent: #c4ac82;
+  --color-accent-hover: #ad9468;
+  --color-olive: #7d753d;
+  --color-rose-pulse: #fe5e89;
+  --color-cobalt: #6992c1;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.045em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Custom editorial range slider */
+input[type="range"].pk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #e6dac8;
+  outline: none;
+}
+
+input[type="range"].pk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #c4ac82;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(36, 31, 25, 0.25);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].pk-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].pk-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #c4ac82;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(36, 31, 25, 0.25);
+  cursor: pointer;
+}
+
+@keyframes naevicc-v-cycle {
+  0%, 100% {
+    color: #fe5e89;
+  }
+  33.33% {
+    color: #7d753d;
+  }
+  66.66% {
+    color: #6992c1;
+  }
+}
+
+.naevicc-v-cycle {
+  color: #fe5e89;
+  animation: naevicc-v-cycle 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,515 @@
+{
+  "entities": {
+    "PwaFeedback": {
+      "title": "PwaFeedback",
+      "description": "Feedback submitted when a user chooses Lain kali on the PWA install notification.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "Reason why the user deferred installing the app.",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "platform": {
+          "type": "string",
+          "description": "Detected client platform.",
+          "enum": ["web", "android", "ios"]
+        },
+        "userName": {
+          "type": "string",
+          "description": "Optional display name entered by the user.",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": ["reason", "platform", "createdAt"]
+    },
+    "ArcUserAccount": {
+      "title": "ArcUserAccount",
+      "description": "Owner-only Firebase account metadata linking Firebase Auth UID with the user's Kode ARC and PIN status (no plaintext secrets).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user UID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "syncCode": {
+          "type": "string",
+          "description": "Active normalized Kode ARC.",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^ARC-[A-Z0-9]{2,12}(-[A-Z0-9]{2,12})?$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hasPin": {
+          "type": "boolean",
+          "description": "Whether a 6-digit ARC PIN is active."
+        },
+        "recoveryEmailMask": {
+          "type": "string",
+          "description": "Masked recovery email hint (e.g., na***@example.com).",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["uid", "syncCode", "displayName", "hasPin", "createdAt", "updatedAt"]
+    },
+    "ArcUserPinSecret": {
+      "title": "ArcUserPinSecret",
+      "description": "Isolated owner-only security vault storing salted PBKDF2-SHA256 PIN and recovery email hashes (never plaintext).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "syncCode": {
+          "type": "string",
+          "description": "Bound Kode ARC.",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^ARC-[A-Z0-9]{2,12}(-[A-Z0-9]{2,12})?$"
+        },
+        "pinHash": {
+          "type": "string",
+          "description": "Salted PBKDF2-SHA256 hash of 6-digit PIN (or empty string if PIN unset).",
+          "maxLength": 180
+        },
+        "pinAlgo": {
+          "type": "string",
+          "description": "Key derivation algorithm version.",
+          "enum": ["pbkdf2-sha256-v2", "none"]
+        },
+        "recoveryEmailHash": {
+          "type": "string",
+          "description": "Salted PBKDF2-SHA256 hash of recovery email (or empty string if unset).",
+          "maxLength": 180
+        },
+        "recoveryEmailMask": {
+          "type": "string",
+          "description": "Masked recovery email hint.",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last security update."
+        }
+      },
+      "required": ["uid", "syncCode", "pinHash", "pinAlgo", "recoveryEmailHash", "recoveryEmailMask", "updatedAt"]
+    },
+    "ArcUserProfileBackup": {
+      "title": "ArcUserProfileBackup",
+      "description": "Sanitized owner-only Navax, Semu, Move & Hold, and Arccard profile backup (excludes all secrets, plaintext emails, and image blobs).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "syncCode": {
+          "type": "string",
+          "description": "Bound Kode ARC.",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^ARC-[A-Z0-9]{2,12}(-[A-Z0-9]{2,12})?$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Profile name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "cardCreated": {
+          "type": "boolean",
+          "description": "Whether the Arccard has been finalized."
+        },
+        "baseLifeDeck": {
+          "type": "object",
+          "description": "Base 9-axis Navax scores (-9.0 to +9.0)."
+        },
+        "lifeDeck": {
+          "type": "object",
+          "description": "Effective 9-axis Navax scores (-9.0 to +9.0)."
+        },
+        "semuLog": {
+          "type": "object",
+          "description": "Temporary 9-axis Semu offsets (-9.0 to +9.0)."
+        },
+        "innerStates": {
+          "type": "array",
+          "description": "Up to 3 active inner state codes (LCK, MRC, RES, etc.)."
+        },
+        "relationshipLens": {
+          "type": "string",
+          "description": "Active relationship lens.",
+          "enum": ["romantic", "friends", "work", "family", "mentor", "community", "custom"]
+        },
+        "cardFrame": {
+          "type": "string",
+          "description": "Selected Arccard frame style.",
+          "enum": ["warm-gold", "cobalt-clarity", "emerald-grounded", "rose-heart", "plum-meaning"]
+        },
+        "desireTargetArea": {
+          "type": "string",
+          "description": "Primary target focus axis.",
+          "enum": ["BIO", "PSY", "SPI", "INT", "AEX", "SOC", "ROL", "FIN", "ENV"]
+        },
+        "desireGoal": {
+          "type": "string",
+          "description": "Primary intention or goal text.",
+          "maxLength": 240
+        },
+        "currentMove": {
+          "type": "string",
+          "description": "Current active movement note.",
+          "maxLength": 240
+        },
+        "hurdle": {
+          "type": "string",
+          "description": "Current friction or hurdle description.",
+          "maxLength": 240
+        },
+        "hurdleLevel": {
+          "type": "number",
+          "description": "Hurdle intensity level (1, 2, or 3)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile backup."
+        }
+      },
+      "required": [
+        "uid",
+        "syncCode",
+        "displayName",
+        "cardCreated",
+        "baseLifeDeck",
+        "lifeDeck",
+        "semuLog",
+        "innerStates",
+        "relationshipLens",
+        "cardFrame",
+        "desireTargetArea",
+        "desireGoal",
+        "currentMove",
+        "hurdle",
+        "hurdleLevel",
+        "updatedAt"
+      ]
+    },
+    "ArcProgressNoteBackup": {
+      "title": "ArcProgressNoteBackup",
+      "description": "Owner-only sanitized progress note entry (daily, weekly, or monthly reflection).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "noteId": {
+          "type": "string",
+          "description": "Note document ID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "period": {
+          "type": "string",
+          "description": "Note period granularity.",
+          "enum": ["daily", "weekly", "monthly"]
+        },
+        "periodKey": {
+          "type": "string",
+          "description": "Period identifier (YYYY-MM-DD, YYYY-Www, or YYYY-MM).",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "ISO calendar date (YYYY-MM-DD).",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "category": {
+          "type": "string",
+          "description": "Note category.",
+          "enum": ["unexpected", "progress", "reflection"]
+        },
+        "areaKey": {
+          "type": "string",
+          "description": "Linked Navax axis or ALL.",
+          "enum": ["BIO", "PSY", "SPI", "INT", "AEX", "SOC", "ROL", "FIN", "ENV", "ALL"]
+        },
+        "impact": {
+          "type": "string",
+          "description": "Impact direction.",
+          "enum": ["boost", "neutral", "drain"]
+        },
+        "isSemu": {
+          "type": "boolean",
+          "description": "Whether the note represents temporary Plus/Minus Semu."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short note title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "content": {
+          "type": "string",
+          "description": "Sanitized note content.",
+          "maxLength": 1200
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Client creation timestamp in milliseconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sync."
+        }
+      },
+      "required": [
+        "uid",
+        "noteId",
+        "period",
+        "periodKey",
+        "dateIso",
+        "category",
+        "areaKey",
+        "impact",
+        "isSemu",
+        "title",
+        "content",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "ArcCodeRegistry": {
+      "title": "ArcCodeRegistry",
+      "description": "Public-safe shareable Kode ARC lookup card for Co-sync (contains no PII, PIN, or private logs).",
+      "type": "object",
+      "properties": {
+        "syncCode": {
+          "type": "string",
+          "description": "Unique Kode ARC document ID.",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^ARC-[A-Z0-9]{2,12}(-[A-Z0-9]{2,12})?$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public card name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lifeDeck": {
+          "type": "object",
+          "description": "Nine-axis Life Deck scores (-9.0 to +9.0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when code was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["syncCode", "ownerUid", "displayName", "lifeDeck", "createdAt", "updatedAt"]
+    },
+    "SyncRoom": {
+      "title": "SyncRoom",
+      "description": "Shared real-time Sync & Ripple room allowing 2 to 8 participants to synchronize Navax scores live.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "Unique shareable room code (e.g., ARC-7A9C).",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostMemberId": {
+          "type": "string",
+          "description": "Unique browser/device ID of the room creator.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the host.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lens": {
+          "type": "string",
+          "description": "Active relationship lens in the room.",
+          "enum": ["romantic", "friends", "work"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest room update."
+        }
+      },
+      "required": ["roomId", "hostMemberId", "hostName", "lens", "createdAt", "updatedAt"]
+    },
+    "SyncRoomMember": {
+      "title": "SyncRoomMember",
+      "description": "Participant snapshot inside a shared Sync Room (no PII).",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "Parent room ID matching path.",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Unique member ID matching path.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Participant display name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "roleTag": {
+          "type": "string",
+          "description": "Optional short tag for participant card.",
+          "maxLength": 40
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional relative sample avatar path.",
+          "maxLength": 300
+        },
+        "desireTargetArea": {
+          "type": "string",
+          "description": "Target focus area for aligned desire bonus.",
+          "enum": ["BIO", "PSY", "SPI", "INT", "AEX", "SOC", "ROL", "FIN", "ENV"]
+        },
+        "lifeDeck": {
+          "type": "object",
+          "description": "Nine-axis Life Deck scores (-9.0 to +9.0)."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member joined."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile sync."
+        }
+      },
+      "required": ["roomId", "memberId", "name", "desireTargetArea", "lifeDeck", "joinedAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/pwa_feedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/PwaFeedback"
+      },
+      "description": "Stores PWA install deferral reasons from browser, Android, and iPhone users."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ArcUserAccount"
+      },
+      "description": "Owner-only ARC account metadata indexed by Firebase Auth UID."
+    },
+    "/users/{userId}/security/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ArcUserPinSecret"
+      },
+      "description": "Owner-only isolated PIN and recovery email PBKDF2 hash vault (docId = pin)."
+    },
+    "/users/{userId}/profile/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ArcUserProfileBackup"
+      },
+      "description": "Owner-only sanitized Navax, Semu, Move & Hold, and Arccard profile backup (docId = main)."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/ArcProgressNoteBackup"
+      },
+      "description": "Owner-only sanitized progress notes (daily, weekly, and monthly reflections)."
+    },
+    "/arc_codes/{arcCode}": {
+      "schema": {
+        "$ref": "#/entities/ArcCodeRegistry"
+      },
+      "description": "Public-safe exact-code lookup registry for Co-sync without exposing PII or PIN hashes."
+    },
+    "/sync_rooms/{roomId}": {
+      "schema": {
+        "$ref": "#/entities/SyncRoom"
+      },
+      "description": "Real-time shared room header keyed by invite room code."
+    },
+    "/sync_rooms/{roomId}/members/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/SyncRoomMember"
+      },
+      "description": "Real-time participant profiles inside a shared Sync Room (up to 8 members)."
+    }
+  }
+}

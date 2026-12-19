@@ -1,0 +1,524 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidArcCode(code) {
+      return code is string
+        && code.size() >= 6
+        && code.size() <= 32
+        && code.matches('^ARC-[A-Z0-9]{2,12}(-[A-Z0-9]{2,12})?$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidPwaFeedback(data) {
+      return data.keys().hasAll(['reason', 'platform', 'createdAt'])
+        && data.keys().hasOnly(['reason', 'platform', 'userName', 'createdAt'])
+        && data.reason is string
+        && data.reason.size() >= 2
+        && data.reason.size() <= 300
+        && data.platform is string
+        && data.platform in ['web', 'android', 'ios']
+        && (!('userName' in data) || (data.userName is string && data.userName.size() <= 80))
+        && data.createdAt == request.time;
+    }
+
+    function isValidAxisScore(val) {
+      return (val is int || val is float) && val >= -9 && val <= 9;
+    }
+
+    function isValidLifeDeck(deck) {
+      return deck is map
+        && deck.keys().hasAll(['BIO', 'PSY', 'SPI', 'INT', 'AEX', 'SOC', 'ROL', 'FIN', 'ENV'])
+        && deck.keys().hasOnly(['BIO', 'PSY', 'SPI', 'INT', 'AEX', 'SOC', 'ROL', 'FIN', 'ENV'])
+        && isValidAxisScore(deck.BIO)
+        && isValidAxisScore(deck.PSY)
+        && isValidAxisScore(deck.SPI)
+        && isValidAxisScore(deck.INT)
+        && isValidAxisScore(deck.AEX)
+        && isValidAxisScore(deck.SOC)
+        && isValidAxisScore(deck.ROL)
+        && isValidAxisScore(deck.FIN)
+        && isValidAxisScore(deck.ENV);
+    }
+
+    function isValidAreaKey(area) {
+      return area is string && area in ['BIO', 'PSY', 'SPI', 'INT', 'AEX', 'SOC', 'ROL', 'FIN', 'ENV'];
+    }
+
+    function isValidPbkdf2OrEmpty(val) {
+      return val is string
+        && (
+          val == ''
+          || (val.size() >= 40 && val.size() <= 180 && val.matches('^pbkdf2\\$100000\\$[a-f0-9]{32}\\$[a-f0-9]{64}$'))
+        );
+    }
+
+    function isValidArcUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'syncCode', 'displayName', 'hasPin', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'syncCode', 'displayName', 'hasPin', 'recoveryEmailMask', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidArcCode(data.syncCode)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && data.hasPin is bool
+        && (!('recoveryEmailMask' in data) || (data.recoveryEmailMask is string && data.recoveryEmailMask.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidArcUserPinSecret(data, userId) {
+      return data.keys().hasAll(['uid', 'syncCode', 'pinHash', 'pinAlgo', 'recoveryEmailHash', 'recoveryEmailMask', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'syncCode', 'pinHash', 'pinAlgo', 'recoveryEmailHash', 'recoveryEmailMask', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidArcCode(data.syncCode)
+        && isValidPbkdf2OrEmpty(data.pinHash)
+        && data.pinAlgo is string
+        && data.pinAlgo in ['pbkdf2-sha256-v2', 'none']
+        && ((data.pinAlgo == 'none' && data.pinHash == '') || (data.pinAlgo == 'pbkdf2-sha256-v2' && data.pinHash != ''))
+        && isValidPbkdf2OrEmpty(data.recoveryEmailHash)
+        && data.recoveryEmailMask is string
+        && data.recoveryEmailMask.size() <= 160
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCardFrame(frame) {
+      return frame is string && frame in ['warm-gold', 'cobalt-clarity', 'emerald-grounded', 'rose-heart', 'plum-meaning'];
+    }
+
+    function isValidRelationshipLens(lens) {
+      return lens is string && lens in ['romantic', 'friends', 'work', 'family', 'mentor', 'community', 'custom'];
+    }
+
+    function isValidInnerStateItem(val) {
+      return val is string && val.size() >= 2 && val.size() <= 16;
+    }
+
+    function isValidInnerStates(states) {
+      return states is list
+        && states.size() <= 3
+        && (states.size() < 1 || isValidInnerStateItem(states[0]))
+        && (states.size() < 2 || isValidInnerStateItem(states[1]))
+        && (states.size() < 3 || isValidInnerStateItem(states[2]));
+    }
+
+    function isValidArcUserProfileBackup(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'syncCode',
+          'displayName',
+          'cardCreated',
+          'baseLifeDeck',
+          'lifeDeck',
+          'semuLog',
+          'innerStates',
+          'relationshipLens',
+          'cardFrame',
+          'desireTargetArea',
+          'desireGoal',
+          'currentMove',
+          'hurdle',
+          'hurdleLevel',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'syncCode',
+          'displayName',
+          'cardCreated',
+          'baseLifeDeck',
+          'lifeDeck',
+          'semuLog',
+          'innerStates',
+          'relationshipLens',
+          'cardFrame',
+          'desireTargetArea',
+          'desireGoal',
+          'currentMove',
+          'hurdle',
+          'hurdleLevel',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidArcCode(data.syncCode)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && data.cardCreated is bool
+        && isValidLifeDeck(data.baseLifeDeck)
+        && isValidLifeDeck(data.lifeDeck)
+        && isValidLifeDeck(data.semuLog)
+        && isValidInnerStates(data.innerStates)
+        && isValidRelationshipLens(data.relationshipLens)
+        && isValidCardFrame(data.cardFrame)
+        && isValidAreaKey(data.desireTargetArea)
+        && data.desireGoal is string
+        && data.desireGoal.size() <= 240
+        && data.currentMove is string
+        && data.currentMove.size() <= 240
+        && data.hurdle is string
+        && data.hurdle.size() <= 240
+        && (data.hurdleLevel is int || data.hurdleLevel is float)
+        && data.hurdleLevel >= 1
+        && data.hurdleLevel <= 3
+        && data.updatedAt == request.time;
+    }
+
+    function isValidArcProgressNote(data, userId, noteId) {
+      return data.keys().hasAll([
+          'uid',
+          'noteId',
+          'period',
+          'periodKey',
+          'dateIso',
+          'category',
+          'areaKey',
+          'impact',
+          'isSemu',
+          'title',
+          'content',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'noteId',
+          'period',
+          'periodKey',
+          'dateIso',
+          'category',
+          'areaKey',
+          'impact',
+          'isSemu',
+          'title',
+          'content',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.noteId)
+        && data.noteId == noteId
+        && data.period is string
+        && data.period in ['daily', 'weekly', 'monthly']
+        && data.periodKey is string
+        && data.periodKey.size() >= 4
+        && data.periodKey.size() <= 24
+        && data.dateIso is string
+        && data.dateIso.size() >= 4
+        && data.dateIso.size() <= 24
+        && data.category is string
+        && data.category in ['unexpected', 'progress', 'reflection']
+        && data.areaKey is string
+        && (isValidAreaKey(data.areaKey) || data.areaKey == 'ALL')
+        && data.impact is string
+        && data.impact in ['boost', 'neutral', 'drain']
+        && data.isSemu is bool
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() <= 1200
+        && (data.createdAtMs is int || data.createdAtMs is float)
+        && data.createdAtMs >= 0
+        && data.updatedAt == request.time;
+    }
+
+    function isValidArcCodeRegistry(data, arcCode) {
+      return data.keys().hasAll(['syncCode', 'ownerUid', 'displayName', 'lifeDeck', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['syncCode', 'ownerUid', 'displayName', 'lifeDeck', 'createdAt', 'updatedAt'])
+        && isValidArcCode(data.syncCode)
+        && data.syncCode == arcCode
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && isValidLifeDeck(data.lifeDeck)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRoomId(roomId) {
+      return isValidId(roomId) && roomId.size() >= 6 && roomId.size() <= 64;
+    }
+
+    function isValidAvatarUrl(url) {
+      return url is string
+        && url.size() <= 300
+        && (url == '' || url.matches('^(/|https://|http://).*$'));
+    }
+
+    function isValidSyncRoom(data, roomId) {
+      return data.keys().hasAll(['roomId', 'hostMemberId', 'hostName', 'lens', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'hostMemberId', 'hostName', 'lens', 'createdAt', 'updatedAt'])
+        && isValidRoomId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.hostMemberId)
+        && data.hostName is string
+        && data.hostName.size() >= 1
+        && data.hostName.size() <= 60
+        && data.lens is string
+        && data.lens in ['romantic', 'friends', 'work']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSyncRoomMember(data, roomId, memberId) {
+      return data.keys().hasAll(['roomId', 'memberId', 'name', 'desireTargetArea', 'lifeDeck', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'memberId', 'name', 'roleTag', 'avatarUrl', 'desireTargetArea', 'lifeDeck', 'joinedAt', 'updatedAt'])
+        && isValidRoomId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.memberId)
+        && data.memberId == memberId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && (!('roleTag' in data) || (data.roleTag is string && data.roleTag.size() <= 40))
+        && (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl))
+        && isValidAreaKey(data.desireTargetArea)
+        && isValidLifeDeck(data.lifeDeck)
+        && data.joinedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // PWA install deferral feedback (write-only public intake with strict schema, admin-only read)
+    match /pwa_feedback/{feedbackId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(feedbackId) && isValidPwaFeedback(incoming());
+      allow update, delete: if false;
+    }
+
+    // Owner-only user ARC account metadata and isolated security/profile subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidArcUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidArcUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'syncCode',
+          'displayName',
+          'hasPin',
+          'recoveryEmailMask',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Isolated PIN & recovery email PBKDF2-SHA256 hash vault (never plaintext)
+      match /security/{docId} {
+        allow get: if isValidId(userId) && docId == 'pin' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && docId == 'pin'
+          && isOwner(userId)
+          && isValidArcUserPinSecret(incoming(), userId)
+          && (
+            exists(/databases/$(database)/documents/users/$(userId))
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if isValidId(userId)
+          && docId == 'pin'
+          && isOwner(userId)
+          && isValidArcUserPinSecret(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'syncCode',
+            'pinHash',
+            'pinAlgo',
+            'recoveryEmailHash',
+            'recoveryEmailMask',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && docId == 'pin' && isOwner(userId);
+      }
+
+      // Sanitized owner-only Navax, Semu, and Move & Hold profile backup (no PINs or raw emails)
+      match /profile/{docId} {
+        allow get: if isValidId(userId) && docId == 'main' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && docId == 'main'
+          && isOwner(userId)
+          && isValidArcUserProfileBackup(incoming(), userId)
+          && (
+            exists(/databases/$(database)/documents/users/$(userId))
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if isValidId(userId)
+          && docId == 'main'
+          && isOwner(userId)
+          && isValidArcUserProfileBackup(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'syncCode',
+            'displayName',
+            'cardCreated',
+            'baseLifeDeck',
+            'lifeDeck',
+            'semuLog',
+            'innerStates',
+            'relationshipLens',
+            'cardFrame',
+            'desireTargetArea',
+            'desireGoal',
+            'currentMove',
+            'hurdle',
+            'hurdleLevel',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && docId == 'main' && isOwner(userId);
+      }
+
+      // Owner-only progress notes subcollection (bounded & strictly validated)
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidArcProgressNote(incoming(), userId, noteId)
+          && (
+            exists(/databases/$(database)/documents/users/$(userId))
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidArcProgressNote(incoming(), userId, noteId)
+          && incoming().uid == existing().uid
+          && incoming().noteId == existing().noteId
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'period',
+            'periodKey',
+            'dateIso',
+            'category',
+            'areaKey',
+            'impact',
+            'isSemu',
+            'title',
+            'content',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+    }
+
+    // Public-safe exact-code lookup registry for Co-sync (no listing, no secrets, owner-locked writes)
+    match /arc_codes/{arcCode} {
+      allow get: if isValidArcCode(arcCode);
+      allow list: if false;
+      allow create: if isValidArcCode(arcCode)
+        && isVerifiedUser()
+        && isValidArcCodeRegistry(incoming(), arcCode)
+        && incoming().createdAt == request.time;
+      allow update: if isValidArcCode(arcCode)
+        && isVerifiedUser()
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && isValidArcCodeRegistry(incoming(), arcCode)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'lifeDeck',
+          'updatedAt'
+        ]);
+      allow delete: if isValidArcCode(arcCode)
+        && isVerifiedUser()
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // Shared real-time Sync & Ripple room (no listing allowed; access requires knowing high-entropy room code)
+    match /sync_rooms/{roomId} {
+      allow get: if isValidRoomId(roomId);
+      allow list: if false;
+      allow create: if isValidRoomId(roomId)
+        && isValidSyncRoom(incoming(), roomId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidRoomId(roomId)
+        && isValidSyncRoom(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().hostMemberId == existing().hostMemberId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lens', 'hostName', 'updatedAt']);
+      allow delete: if isAdmin();
+
+      match /members/{memberId} {
+        allow get: if isValidRoomId(roomId) && isValidId(memberId);
+        allow list: if isValidRoomId(roomId) && existing().roomId == roomId;
+        allow create: if isValidRoomId(roomId)
+          && isValidId(memberId)
+          && isValidSyncRoomMember(incoming(), roomId, memberId)
+          && incoming().joinedAt == request.time
+          && exists(/databases/$(database)/documents/sync_rooms/$(roomId));
+        allow update: if isValidRoomId(roomId)
+          && isValidId(memberId)
+          && isValidSyncRoomMember(incoming(), roomId, memberId)
+          && incoming().roomId == existing().roomId
+          && incoming().memberId == existing().memberId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'roleTag',
+            'avatarUrl',
+            'desireTargetArea',
+            'lifeDeck',
+            'updatedAt'
+          ]);
+        allow delete: if isValidRoomId(roomId) && isValidId(memberId);
+      }
+    }
+  }
+}

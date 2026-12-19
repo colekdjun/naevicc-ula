@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+test-results/
+playwright-report/
+.playwright-cli/
+DRAFT_firestore.rules
+.DS_Store
+*.log
+*.local
+*.pem
+*.key
+*serviceAccount*.json
+.env*
+!.env.example
